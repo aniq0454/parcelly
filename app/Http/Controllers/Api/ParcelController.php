@@ -360,4 +360,19 @@ class ParcelController extends Controller
             'data' => $parcel->fresh(['recipient:id,name,email,student_staff_id']),
         ]);
     }
+    /**
+     * List all vacant compartments with their station name for the courier dropdown.
+     */
+    public function vacantCompartments(): JsonResponse
+    {
+        $compartments = Compartment::with('station:id,station_name')
+            ->where('availability_status', 'vacant')
+            ->orderBy('station_id')
+            ->orderBy('id')
+            ->get(['id', 'station_id', 'compartment_number', 'size_category']);
+
+        return response()->json([
+            'data' => $compartments,
+        ]);
+    }
 }

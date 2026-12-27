@@ -22,6 +22,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Locker Stations (any logged-in user can view)
     Route::get('/stations', [LockerStationController::class, 'index']);
     Route::get('/stations/{lockerStation}', [LockerStationController::class, 'show']);
+    Route::get('/compartments/vacant', [ParcelController::class, 'vacantCompartments']);
 
     // Parcels (general)
     Route::get('/parcels', [ParcelController::class, 'index']);

@@ -40,9 +40,11 @@
                     class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#112224] focus:outline-none text-sm">
             </div>
             <div>
-                <label for="compartment_id" class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Compartment ID (Optional)</label>
-                <input type="number" id="compartment_id" placeholder="Leave blank for auto-assign"
-                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#112224] focus:outline-none text-sm">
+                <label for="compartment_id" class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Compartment Location (Optional)</label>
+                <select id="compartment_id"
+                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 bg-white focus:ring-2 focus:ring-[#112224] focus:outline-none text-sm">
+                    <option value="">Auto-assign first vacant matching size</option>
+                </select>
             </div>
         </div>
 
@@ -158,6 +160,26 @@
         } catch {}
     }
 
+    async function loadVacantCompartments() {
+        const select = document.getElementById('compartment_id');
+        // Keep only the default auto-assign option
+        select.innerHTML = '<option value="">Auto-assign first vacant matching size</option>';
+        try {
+            const res = await fetch('/api/compartments/vacant', { headers: authHeaders() });
+            const json = await res.json();
+            (json.data || []).forEach(c => {
+                const station = c.station?.station_name ?? 'Unknown Station';
+                const size = c.size_category.charAt(0).toUpperCase() + c.size_category.slice(1);
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `${station} — Box ${c.compartment_number} (${size}) [ID: ${c.id}]`;
+                select.appendChild(opt);
+            });
+        } catch (err) {
+            console.error('Failed to load vacant compartments:', err);
+        }
+    }
+
     document.getElementById('deposit-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('deposit-btn');
@@ -204,6 +226,7 @@
 
             e.target.reset();
             loadStationsSnapshot();
+            loadVacantCompartments();
         } catch (ex) {
             showToast(ex.message, false);
         } finally {
@@ -213,5 +236,6 @@
     });
 
     loadStationsSnapshot();
+    loadVacantCompartments();
 </script>
 @endpush
