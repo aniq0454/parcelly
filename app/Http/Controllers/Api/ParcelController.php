@@ -18,20 +18,25 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class ParcelController extends Controller
 {
-    /**
-     * List all parcels with related recipient, courier, and compartment info.
+/**
+     * List parcels (recipients only see their own; staff/admin/courier see all).
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $parcels = Parcel::with(['recipient:id,name,email,student_staff_id', 'courier:id,name,email', 'compartment.station:id,station_name'])
-            ->latest()
-            ->get();
+        $query = Parcel::with([
+            'recipient:id,name,email,student_staff_id',
+            'courier:id,name,email',
+            'compartment.station:id,station_name',
+        ])->latest();
+
+        if ($request->user()->role === 'recipient') {
+            $query->where('recipient_id', $request->user()->id);
+        }
 
         return response()->json([
-            'data' => $parcels,
+            'data' => $query->get(),
         ]);
     }
-
     /**
      * Courier drops off a parcel into a vacant compartment, generates a 6-digit OTP + QR code, and notifies the recipient.
      */
