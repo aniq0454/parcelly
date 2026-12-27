@@ -61,7 +61,9 @@
 <div id="delegate-box" class="hidden mb-8 bg-white border border-gray-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
     <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700 mb-1">Proxy Pickup Code Generated</p>
-        <p class="text-sm text-gray-600">Share this temporary 6-digit OTP with your friend:</p>
+        <p class="text-sm text-gray-600">
+            Parcel ID: <span id="delegate-parcel-id" class="font-bold text-[#112224]">-</span> — share this temporary 6-digit OTP with your friend:
+        </p>
         <p id="delegate-otp" class="text-3xl font-bold tracking-widest text-[#112224] mt-2">------</p>
     </div>
     <button onclick="document.getElementById('delegate-box').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-gray-100 text-sm font-medium">Dismiss</button>
@@ -124,11 +126,13 @@
         if (res.ok) loadParcels();
     }
 
-    async function delegateParcel(id) {
+   async function delegateParcel(id) {
         const res = await fetch(`/api/parcels/${id}/delegate`, { method: 'POST', headers: authHeaders() });
         const data = await res.json();
         if (res.ok) {
-            const otp = data.data?.otp || data.otp || 'Check Email';
+            const otp = data.data?.delegated_otp || data.delegated_otp || data.data?.otp || data.otp || 'Check Email';
+            const parcelId = data.data?.parcel_id || id;
+            document.getElementById('delegate-parcel-id').textContent = `#${parcelId}`;
             document.getElementById('delegate-otp').textContent = otp;
             document.getElementById('delegate-box').classList.remove('hidden');
             showToast('Temporary proxy pickup code generated!', true);
@@ -169,7 +173,10 @@
 
         tbody.innerHTML = parcels.map(p => `
             <tr class="hover:bg-gray-50/60 transition">
-                <td class="px-6 py-4 font-semibold text-[#112224]">${p.tracking_number}</td>
+                <td class="px-6 py-4 font-semibold text-[#112224]">
+                    ${p.tracking_number}
+                    <span class="block text-xs font-normal text-gray-400">Parcel ID: #${p.id}</span>
+                </td>
                 <td class="px-6 py-4 text-gray-600">${p.courier_company || '-'}</td>
                 <td class="px-6 py-4 text-gray-600">${p.compartment ? p.compartment.compartment_number : 'Mailroom Vault'}</td>
                 <td class="px-6 py-4">${statusBadge(p.delivery_status)}</td>
